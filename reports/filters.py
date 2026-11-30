@@ -1,12 +1,11 @@
 from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_date
 from services.models import ServiceOrder
-from accounts.permissions import ROLE_ADMIN, ROLE_MECHANIC, user_has_role
+from services.access import restrict_orders_to_user
 
 def build_order_queryset(params, user):
     qs = ServiceOrder.objects.filter(is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True).select_related("vehicle", "vehicle__owner", "mechanic", "attendant")
-    if not user.is_superuser and not user_has_role(user, ROLE_ADMIN) and user_has_role(user, ROLE_MECHANIC):
-        qs = qs.filter(mechanic=user)
+    qs = restrict_orders_to_user(qs, user)
     status = params.get("status")
     if status:
         if status not in ServiceOrder.Status.values: raise ValidationError("Status inválido.")

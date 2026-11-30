@@ -2,11 +2,13 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.shortcuts import render
 from services.models import ServiceOrder
+from services.access import restrict_orders_to_user
 
 
 @login_required
 def dashboard(request):
     orders = ServiceOrder.objects.filter(is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True).select_related("vehicle", "vehicle__owner", "mechanic")
+    orders = restrict_orders_to_user(orders, request.user)
     query = request.GET.get("q", "").strip()
     if query: orders = orders.filter(Q(number__icontains=query) | Q(vehicle__plate__icontains=query) | Q(vehicle__owner__name__icontains=query))
     active = orders.exclude(status__in=[ServiceOrder.Status.DELIVERED, ServiceOrder.Status.CANCELLED])

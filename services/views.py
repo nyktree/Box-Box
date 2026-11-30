@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from accounts.permissions import ROLE_ADMIN, ROLE_ATTENDANT, ROLE_MECHANIC, role_required, user_has_role
 from .domain import ensure_order_editable, reopen_order, transition_order
+from .access import restrict_orders_to_user
 from .forms import AttendantOrderForm, DamageForm, MechanicOrderForm, PartForm, ServiceOrderForm, ServicePartForm
 from .models import Part, ServiceOrder
 from trash.services import archive_object
@@ -13,6 +14,7 @@ ALLOWED = (ROLE_ADMIN, ROLE_ATTENDANT, ROLE_MECHANIC)
 @role_required(*ALLOWED)
 def order_list(request):
     orders = ServiceOrder.objects.filter(is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True).select_related("vehicle", "vehicle__owner", "mechanic")
+    orders = restrict_orders_to_user(orders, request.user)
     q = request.GET.get("q", "").strip(); status = request.GET.get("status", "")
     if q: orders = orders.filter(Q(number__icontains=q) | Q(vehicle__plate__icontains=q) | Q(vehicle__owner__name__icontains=q))
     if status: orders = orders.filter(status=status)
@@ -41,7 +43,8 @@ def order_create(request):
 
 @role_required(*ALLOWED)
 def order_detail(request, pk):
-    order = get_object_or_404(ServiceOrder.objects.filter(is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True).select_related("vehicle", "vehicle__owner", "mechanic", "attendant"), pk=pk)
+    orders = ServiceOrder.objects.filter(is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True).select_related("vehicle", "vehicle__owner", "mechanic", "attendant")
+    order = get_object_or_404(restrict_orders_to_user(orders, request.user), pk=pk)
     is_admin = request.user.is_superuser or user_has_role(request.user, ROLE_ADMIN)
     is_assigned_mechanic = user_has_role(request.user, ROLE_MECHANIC) and order.mechanic_id == request.user.id
     is_final = order.status in {ServiceOrder.Status.DELIVERED, ServiceOrder.Status.CANCELLED}
@@ -52,6 +55,7 @@ def order_detail(request, pk):
         "can_manage_order_technical": (is_admin or is_assigned_mechanic) and not is_final,
         "can_transition_order": (is_admin or user_has_role(request.user, ROLE_ATTENDANT) or is_assigned_mechanic) and not is_final,
         "can_reopen_order": is_admin,
+        "show_attendant": is_admin,
     })
 
 def _can_edit(user, order):
@@ -59,7 +63,8 @@ def _can_edit(user, order):
 
 @role_required(*ALLOWED)
 def order_update(request, pk):
-    order = get_object_or_404(ServiceOrder, pk=pk, is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True)
+    orders = restrict_orders_to_user(ServiceOrder.objects.all(), request.user)
+    order = get_object_or_404(orders, pk=pk, is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True)
     ensure_order_editable(order)
     if not _can_edit(request.user, order): raise PermissionDenied
     form_class = ServiceOrderForm if user_has_role(request.user, ROLE_ADMIN) else (MechanicOrderForm if user_has_role(request.user, ROLE_MECHANIC) else AttendantOrderForm)
@@ -69,13 +74,15 @@ def order_update(request, pk):
 
 @role_required(*ALLOWED)
 def order_transition(request, pk):
-    order = get_object_or_404(ServiceOrder, pk=pk, is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True)
+    orders = restrict_orders_to_user(ServiceOrder.objects.all(), request.user)
+    order = get_object_or_404(orders, pk=pk, is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True)
     if request.method == "POST": transition_order(order, request.POST.get("status"), request.user, request.POST.get("note", "")); messages.success(request, "Status atualizado.")
     return redirect("order_detail", pk=pk)
 
 @role_required(ROLE_ADMIN, ROLE_MECHANIC)
 def damage_create(request, pk):
-    order = get_object_or_404(ServiceOrder, pk=pk, is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True)
+    orders = restrict_orders_to_user(ServiceOrder.objects.all(), request.user)
+    order = get_object_or_404(orders, pk=pk, is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True)
     ensure_order_editable(order)
     if user_has_role(request.user, ROLE_MECHANIC) and not (request.user.is_superuser or user_has_role(request.user, ROLE_ADMIN)) and order.mechanic_id != request.user.id: raise PermissionDenied
     form = DamageForm(request.POST or None)
@@ -113,7 +120,8 @@ def order_archive(request, pk):
 
 @role_required(ROLE_ADMIN, ROLE_MECHANIC)
 def service_part_create(request, pk):
-    order = get_object_or_404(ServiceOrder, pk=pk, is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True)
+    orders = restrict_orders_to_user(ServiceOrder.objects.all(), request.user)
+    order = get_object_or_404(orders, pk=pk, is_archived=False, vehicle__is_active=True, vehicle__owner__is_active=True)
     ensure_order_editable(order)
     if user_has_role(request.user, ROLE_MECHANIC) and not (request.user.is_superuser or user_has_role(request.user, ROLE_ADMIN)) and order.mechanic_id != request.user.id: raise PermissionDenied
     form = ServicePartForm(request.POST or None)

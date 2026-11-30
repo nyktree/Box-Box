@@ -11,7 +11,7 @@ class ServiceOrderForm(forms.ModelForm):
     class Meta:
         model = ServiceOrder
         fields = ("vehicle", "mechanic", "expected_delivery", "entry_mileage", "complaint", "notes", "estimated_value", "final_value")
-        widgets = {"expected_delivery": forms.DateInput(attrs={"type": "date"}), "complaint": forms.Textarea(attrs={"rows": 3}), "notes": forms.Textarea(attrs={"rows": 3})}
+        widgets = {"expected_delivery": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}), "complaint": forms.Textarea(attrs={"rows": 3}), "notes": forms.Textarea(attrs={"rows": 3})}
 
 class AttendantOrderForm(ServiceOrderForm):
     class Meta(ServiceOrderForm.Meta):
@@ -37,4 +37,4 @@ class ServicePartForm(forms.ModelForm):
 class PartForm(forms.ModelForm):
     class Meta:
         model = Part
-        fields = ("name", "code", "description", "stock_quantity", "unit_price", "is_active")
+        fields = ("name", "code", "description", "stock_quantity", "unit_price")

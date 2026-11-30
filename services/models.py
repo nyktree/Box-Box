@@ -21,19 +21,19 @@ class ServiceOrder(models.Model):
         DELIVERED = "DELIVERED", "Entregue"
         CANCELLED = "CANCELLED", "Cancelada"
 
-    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="service_orders")
-    mechanic = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="assigned_orders", null=True, blank=True)
-    attendant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="opened_orders")
-    number = models.CharField(max_length=16, unique=True, blank=True)
-    opened_at = models.DateTimeField(auto_now_add=True)
-    expected_delivery = models.DateField(null=True, blank=True)
-    status = models.CharField(max_length=32, choices=Status.choices, default=Status.OPEN)
-    entry_mileage = models.PositiveIntegerField(default=0)
-    complaint = models.TextField()
-    notes = models.TextField(blank=True)
-    estimated_value = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"), validators=[MinValueValidator(0)])
-    final_value = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
-    completed_at = models.DateTimeField(null=True, blank=True)
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="service_orders", verbose_name="veículo")
+    mechanic = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="assigned_orders", null=True, blank=True, verbose_name="mecânico")
+    attendant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="opened_orders", verbose_name="atendente")
+    number = models.CharField("número", max_length=16, unique=True, blank=True)
+    opened_at = models.DateTimeField("aberta em", auto_now_add=True)
+    expected_delivery = models.DateField("previsão de entrega", null=True, blank=True)
+    status = models.CharField("situação", max_length=32, choices=Status.choices, default=Status.OPEN)
+    entry_mileage = models.PositiveIntegerField("quilometragem de entrada", default=0)
+    complaint = models.TextField("reclamação")
+    notes = models.TextField("observações", blank=True)
+    estimated_value = models.DecimalField("valor estimado", max_digits=10, decimal_places=2, default=Decimal("0.00"), validators=[MinValueValidator(0)])
+    final_value = models.DecimalField("valor final", max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    completed_at = models.DateTimeField("concluída em", null=True, blank=True)
     is_archived = models.BooleanField(default=False)
 
     class Meta:
@@ -58,8 +58,8 @@ class ServiceOrder(models.Model):
 
 class StatusHistory(models.Model):
     order = models.ForeignKey(ServiceOrder, on_delete=models.CASCADE, related_name="status_history")
-    previous_status = models.CharField(max_length=32)
-    new_status = models.CharField(max_length=32)
+    previous_status = models.CharField("situação anterior", max_length=32, choices=ServiceOrder.Status.choices)
+    new_status = models.CharField("nova situação", max_length=32, choices=ServiceOrder.Status.choices)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     note = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -84,24 +84,24 @@ class Damage(models.Model):
     class Severity(models.TextChoices):
         LOW = "LOW", "Baixa"; MEDIUM = "MEDIUM", "Média"; HIGH = "HIGH", "Alta"; CRITICAL = "CRITICAL", "Crítica"
     order = models.ForeignKey(ServiceOrder, on_delete=models.CASCADE, related_name="damages")
-    category = models.ForeignKey(DamageCategory, on_delete=models.PROTECT, related_name="damages")
-    title = models.CharField(max_length=140)
-    symptom = models.TextField()
-    diagnosis = models.TextField(blank=True)
-    confirmed_cause = models.ForeignKey(CauseSuggestion, on_delete=models.SET_NULL, null=True, blank=True, related_name="confirmed_damages")
-    custom_cause = models.CharField(max_length=255, blank=True)
-    severity = models.CharField(max_length=16, choices=Severity.choices, default=Severity.MEDIUM)
-    resolved = models.BooleanField(default=False)
+    category = models.ForeignKey(DamageCategory, on_delete=models.PROTECT, related_name="damages", verbose_name="categoria")
+    title = models.CharField("título", max_length=140)
+    symptom = models.TextField("sintoma")
+    diagnosis = models.TextField("diagnóstico", blank=True)
+    confirmed_cause = models.ForeignKey(CauseSuggestion, on_delete=models.SET_NULL, null=True, blank=True, related_name="confirmed_damages", verbose_name="causa confirmada")
+    custom_cause = models.CharField("outra causa", max_length=255, blank=True)
+    severity = models.CharField("gravidade", max_length=16, choices=Severity.choices, default=Severity.MEDIUM)
+    resolved = models.BooleanField("resolvida", default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
 
 class Part(models.Model):
-    name = models.CharField(max_length=140)
-    code = models.CharField(max_length=60, blank=True, unique=True, null=True)
-    description = models.TextField(blank=True)
-    stock_quantity = models.PositiveIntegerField(default=0)
-    unit_price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"), validators=[MinValueValidator(0)])
+    name = models.CharField("nome", max_length=140)
+    code = models.CharField("código", max_length=60, blank=True, unique=True, null=True)
+    description = models.TextField("descrição", blank=True)
+    stock_quantity = models.PositiveIntegerField("quantidade em estoque", default=0)
+    unit_price = models.DecimalField("preço unitário", max_digits=10, decimal_places=2, default=Decimal("0.00"), validators=[MinValueValidator(0)])
     is_active = models.BooleanField(default=True)
     def __str__(self): return self.name
 
@@ -114,10 +114,10 @@ class DamagePartSuggestion(models.Model):
 
 class ServicePart(models.Model):
     order = models.ForeignKey(ServiceOrder, on_delete=models.CASCADE, related_name="used_parts")
-    damage = models.ForeignKey(Damage, on_delete=models.SET_NULL, null=True, blank=True, related_name="used_parts")
-    part = models.ForeignKey(Part, on_delete=models.PROTECT)
-    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    unit_price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
+    damage = models.ForeignKey(Damage, on_delete=models.SET_NULL, null=True, blank=True, related_name="used_parts", verbose_name="avaria")
+    part = models.ForeignKey(Part, on_delete=models.PROTECT, verbose_name="peça")
+    quantity = models.PositiveIntegerField("quantidade", validators=[MinValueValidator(1)])
+    unit_price = models.DecimalField("preço unitário", max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
 
     @property
     def total(self): return self.quantity * self.unit_price

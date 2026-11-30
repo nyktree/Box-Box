@@ -3,7 +3,9 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
-from accounts.permissions import ROLE_ADMIN, ROLE_ATTENDANT, ROLE_MECHANIC, role_required
+from accounts.permissions import ROLE_ADMIN, ROLE_ATTENDANT, ROLE_MECHANIC, role_required, user_has_role
+from services.access import restrict_orders_to_user
+from services.models import ServiceOrder
 from trash.services import archive_object
 
 from .forms import CustomerForm, VehicleForm
@@ -16,6 +18,8 @@ ALLOWED = (ROLE_ADMIN, ROLE_ATTENDANT, ROLE_MECHANIC)
 def customer_list(request):
     query = request.GET.get("q", "").strip()
     customers = Customer.objects.filter(is_active=True)
+    if user_has_role(request.user, ROLE_MECHANIC) and not request.user.is_superuser and not user_has_role(request.user, ROLE_ADMIN):
+        customers = customers.filter(vehicles__service_orders__mechanic=request.user, vehicles__service_orders__is_archived=False).distinct()
     if query:
         customers = customers.filter(Q(name__icontains=query) | Q(phone__icontains=query) | Q(document__icontains=query))
     return render(request, "customers/customer_list.html", {"customers": customers, "query": query})
@@ -33,8 +37,13 @@ def customer_create(request):
 
 @role_required(*ALLOWED)
 def customer_detail(request, pk):
-    customer = get_object_or_404(Customer, pk=pk, is_active=True)
+    customers = Customer.objects.filter(is_active=True)
+    if user_has_role(request.user, ROLE_MECHANIC) and not request.user.is_superuser and not user_has_role(request.user, ROLE_ADMIN):
+        customers = customers.filter(vehicles__service_orders__mechanic=request.user, vehicles__service_orders__is_archived=False).distinct()
+    customer = get_object_or_404(customers, pk=pk)
     vehicles = customer.vehicles.filter(is_active=True)
+    if user_has_role(request.user, ROLE_MECHANIC) and not request.user.is_superuser and not user_has_role(request.user, ROLE_ADMIN):
+        vehicles = vehicles.filter(service_orders__mechanic=request.user, service_orders__is_archived=False).distinct()
     return render(request, "customers/customer_detail.html", {"customer": customer, "vehicles": vehicles})
 
 
@@ -61,6 +70,8 @@ def customer_deactivate(request, pk):
 def vehicle_list(request):
     query = request.GET.get("q", "").strip()
     vehicles = Vehicle.objects.filter(is_active=True, owner__is_active=True).select_related("owner")
+    if user_has_role(request.user, ROLE_MECHANIC) and not request.user.is_superuser and not user_has_role(request.user, ROLE_ADMIN):
+        vehicles = vehicles.filter(service_orders__mechanic=request.user, service_orders__is_archived=False).distinct()
     if query:
         vehicles = vehicles.filter(
             Q(plate__icontains=query)
@@ -86,13 +97,12 @@ def vehicle_create(request):
 
 @role_required(*ALLOWED)
 def vehicle_detail(request, pk):
-    vehicles = (
-        Vehicle.objects.filter(is_active=True, owner__is_active=True)
-        .select_related("owner")
-        .prefetch_related("service_orders__damages", "service_orders__used_parts__part")
-    )
+    vehicles = Vehicle.objects.filter(is_active=True, owner__is_active=True).select_related("owner")
+    if user_has_role(request.user, ROLE_MECHANIC) and not request.user.is_superuser and not user_has_role(request.user, ROLE_ADMIN):
+        vehicles = vehicles.filter(service_orders__mechanic=request.user, service_orders__is_archived=False).distinct()
     vehicle = get_object_or_404(vehicles, pk=pk)
-    return render(request, "customers/vehicle_detail.html", {"vehicle": vehicle, "history": vehicle.service_orders.order_by("-opened_at")})
+    history = restrict_orders_to_user(vehicle.service_orders.filter(is_archived=False).prefetch_related("damages", "used_parts__part"), request.user).order_by("-opened_at")
+    return render(request, "customers/vehicle_detail.html", {"vehicle": vehicle, "history": history})
 
 
 @role_required(ROLE_ADMIN, ROLE_ATTENDANT)
