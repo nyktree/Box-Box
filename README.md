@@ -62,7 +62,7 @@ As regras mais importantes não ficam nos templates. Transições e reabertura d
 
 O fluxo de status aceita apenas transições válidas. Uma ordem pronta exige diagnóstico ou observação técnica, e ordens entregues ou canceladas precisam ser reabertas por um administrador antes de novas alterações.
 
-## 🚀 Instalação e execução
+## Instalação e execução
 
 ### Pré-requisitos
 
