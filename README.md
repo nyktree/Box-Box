@@ -207,7 +207,7 @@ O banco `db.sqlite3` é criado por `python manage.py migrate` e não deve ser ve
 
 ## Escopo e limitações
 
-O Box Box foi projetado para uma única oficina e para fins acadêmicos. O estoque é informativo e não possui baixa automática, compras ou fornecedores. As sugestões são determinísticas — não utilizam inteligência artificial — e o sistema não inclui emissão fiscal, pagamentos ou integrações externas. Para uso concorrente em produção, recomenda-se migrar para PostgreSQL e revisar segurança, auditoria, recuperação de senha e implantação.
+O Box Box foi projetado para uma única oficina e para fins acadêmicos. O estoque é informativo e não possui baixa automática, compras ou fornecedores. As sugestões são determinísticas e o sistema não inclui emissão fiscal, pagamentos ou integrações externas. Para uso concorrente em produção, recomenda-se migrar para PostgreSQL e revisar segurança, auditoria, recuperação de senha e implantação.
 
 ---
 
