@@ -1,32 +1,88 @@
-# Box Box
+# 🔧 Box Box
 
-Sistema web para gestão de oficina mecânica, desenvolvido com Python, Django, SQLite, HTML, CSS e JavaScript.
+> Sistema web para organizar o atendimento e a rotina operacional de uma oficina mecânica.
 
-## Recursos
+O **Box Box** centraliza clientes, veículos, ordens de serviço, avarias, diagnósticos, peças e relatórios em uma aplicação simples e responsiva. O projeto foi desenvolvido em contexto acadêmico para aplicar conceitos de engenharia de software, modelagem de dados, autenticação, autorização e testes automatizados.
 
-- Usuários com perfis de administrador, atendente e mecânico.
-- Cadastro de clientes e veículos.
-- Ordens de serviço, avarias, diagnósticos e peças.
-- Histórico de status.
-- Relatórios em CSV e PDF.
-- Arquivamento e restauração pela lixeira.
+## ✨ Principais recursos
 
-## Requisitos
+- Autenticação e controle de acesso por perfil: **administrador**, **atendente** e **mecânico**.
+- Cadastro e consulta de clientes e seus veículos.
+- Ordens com numeração automática no formato `BB-AAAA-NNNN`.
+- Acompanhamento da abertura até a entrega ou o cancelamento.
+- Registro de avarias, sintomas, diagnósticos, causas e severidade.
+- Sugestões de causas e peças com base na categoria da avaria.
+- Cadastro de peças, estoque informativo e associação de itens à ordem.
+- Histórico de status com responsável, data e observação.
+- Filtros e exportação de relatórios em **CSV** e **PDF**.
+- Arquivamento, restauração e exclusão definitiva controlada pela lixeira.
+- Dashboard com informações reais da operação.
+
+## 🧰 Tecnologias
+
+| Camada | Tecnologia |
+|---|---|
+| Backend | Python 3.12+ e Django 5.2 LTS |
+| Banco de dados | SQLite e Django ORM |
+| Interface | Django Templates, HTML5, CSS3 e JavaScript |
+| Relatórios | CSV nativo e ReportLab para PDF |
+| Qualidade | `django.test`, banco temporário e `manage.py check` |
+
+## 🛠️ Como o projeto foi projetado
+
+O sistema é um **monólito modular** baseado no padrão **Model–Template–View (MTV)** do Django. Cada aplicação representa uma área do negócio e possui seus próprios modelos, formulários, rotas, views e testes.
+
+```text
+Navegador
+    │
+    ▼
+URLs → Views/Formulários → Regras de domínio → Models/ORM → SQLite
+    │
+    └────────────────────→ Templates → HTML/CSS/JavaScript
+```
+
+As regras mais importantes não ficam nos templates. Transições e reabertura de ordens são concentradas em `services/domain.py`; sugestões ficam em `services/suggestions.py`; e arquivamento, restauração e exclusão ficam em `trash/services.py`. Operações sensíveis utilizam transações de banco para preservar a consistência dos dados.
+
+### Decisões de projeto
+
+- **Módulos por domínio:** separa contas, clientes, oficina, relatórios e lixeira.
+- **Autorização por grupos:** as permissões refletem as responsabilidades reais de cada perfil.
+- **Integridade de histórico:** relacionamentos importantes usam `PROTECT`, evitando apagar dados que ainda possuem dependências.
+- **Exclusão segura:** registros são primeiro desativados ou arquivados; a exclusão definitiva é restrita.
+- **Rastreabilidade:** toda alteração de status gera um registro com ator e data.
+- **Instalação reproduzível:** dependências, migrations e dados demonstrativos são criados por comandos versionados.
+
+## 👥 Perfis de acesso
+
+| Perfil | Responsabilidades principais |
+|---|---|
+| Administrador | Acesso integral, gestão de usuários, reabertura de ordens e exclusão definitiva. |
+| Atendente | Cadastro de clientes e veículos, abertura de ordens e registro da entrega. |
+| Mecânico | Atualização técnica das ordens atribuídas, diagnósticos, avarias e peças. |
+
+O fluxo de status aceita apenas transições válidas. Uma ordem pronta exige diagnóstico ou observação técnica, e ordens entregues ou canceladas precisam ser reabertas por um administrador antes de novas alterações.
+
+## 🚀 Instalação e execução
+
+### Pré-requisitos
 
 - Python 3.12 ou superior.
+- `pip`, incluído nas instalações atuais do Python.
 - Windows, Linux ou macOS.
 
-## Instalação manual
+### Instalação manual
 
 ```bash
+git clone <URL-DO-REPOSITORIO>
+cd box-box
 python -m venv .venv
 ```
 
 Ative o ambiente virtual:
 
 ```powershell
-# Windows
-.venv\Scripts\activate
+# Windows (PowerShell)
+.venv\Scripts\Activate.ps1
 ```
 
 ```bash
@@ -34,7 +90,7 @@ Ative o ambiente virtual:
 source .venv/bin/activate
 ```
 
-Instale e prepare o projeto:
+Instale as dependências, prepare o banco e inicie a aplicação:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -43,11 +99,13 @@ python manage.py seed_demo
 python manage.py runserver
 ```
 
-Acesse http://127.0.0.1:8000/.
+Acesse [http://127.0.0.1:8000/](http://127.0.0.1:8000/).
 
-No Windows, também é possível executar `run-boxbox.bat`.
+### Inicialização rápida no Windows
 
-## Usuários demonstrativos
+Execute `run-boxbox.bat`. O inicializador cria o ambiente virtual quando necessário, instala as dependências, aplica as migrations e inicia o servidor sem apagar os cadastros existentes.
+
+## 🔐 Usuários demonstrativos
 
 | Perfil | Usuário | Senha |
 |---|---|---|
@@ -55,178 +113,102 @@ No Windows, também é possível executar `run-boxbox.bat`.
 | Atendente | `atendente` | `boxbox123` |
 | Mecânico | `mecanico` | `boxbox123` |
 
-Os usuários são criados pelo comando `python manage.py seed_demo`.
+As contas e os demais dados fictícios são criados por `python manage.py seed_demo`. O comando é idempotente e pode ser executado novamente sem duplicar a base demonstrativa.
 
-## Configuração
+> [!WARNING]
+> Essas credenciais servem apenas para desenvolvimento e demonstração. Altere-as antes de disponibilizar o sistema em outro ambiente.
 
-O projeto funciona localmente sem arquivo `.env`. Para outras instalações, use `.env.example` como referência e configure as variáveis no ambiente.
+## 🧪 Testes e qualidade
 
-O banco `db.sqlite3` é criado por `python manage.py migrate` e não deve ser enviado ao repositório.
+A suíte utiliza o framework de testes do Django e cria um banco temporário isolado, portanto não altera o `db.sqlite3` de desenvolvimento.
 
+| Tipo | O que é verificado |
+|---|---|
+| Unitários | Normalização de placas, formulários, permissões, sugestões, validações e transições de status. |
+| Integração | Relações do ORM, numeração de ordens, histórico, seed, lixeira e exportadores CSV/PDF. |
+| Funcionais | Login, dashboard, telas, filtros e ações permitidas para cada perfil. |
+| Contratos de UI | Navegação, componentes responsivos e requisitos básicos de acessibilidade. |
+| Regressão | Ordens finalizadas, escopo de relatórios, histórico dos veículos e erros corrigidos anteriormente. |
+| Bootstrap/documentação | Estrutura mínima, inicialização, runner do Windows e arquivos documentais. |
 
+Execute todas as verificações com:
 
-## Pastas principais
+```bash
+python manage.py test -v 2
+python manage.py check
+```
 
-- `.git/`: histórico e controle de versões do Git.
-- `.venv/`: ambiente Python isolado com as bibliotecas instaladas.
-- `.worktrees/`: cópias auxiliares do projeto usadas pelo Git.
-- `boxbox/`: configurações gerais do Django.
-- `core/`: página inicial e dados de demonstração.
-- `accounts/`: usuários, perfis e permissões.
-- `customers/`: clientes e veículos.
-- `services/`: ordens de serviço, avarias e peças.
-- `reports/`: relatórios e exportações.
-- `trash/`: lixeira, restauração e exclusão.
-- `templates/`: páginas HTML do sistema.
-- `static/`: estilos, JavaScript e imagens.
+Para testar uma área isoladamente:
 
-## Arquivos da raiz
+```bash
+python manage.py test services.tests -v 2
+python manage.py test accounts.tests -v 2
+python manage.py test reports.tests -v 2
+```
 
-- `manage.py`: executa comandos do Django.
-- `README.md`: apresentação e instruções do projeto.
-- `requirements.txt`: bibliotecas Python necessárias.
-- `run-boxbox.bat`: inicia o sistema facilmente no Windows.
+Os testes estão distribuídos da seguinte forma:
 
-## Padrão das áreas Django
+- `accounts/tests/`: usuários, permissões e ações por perfil.
+- `customers/tests/`: clientes, veículos e seus relacionamentos.
+- `services/tests/`: ordens, status, reabertura, avarias, sugestões e peças.
+- `reports/tests/`: filtros, permissões e arquivos CSV/PDF.
+- `trash/tests/`: arquivamento, restauração e exclusão.
+- `core/tests/`: dashboard, seed, inicialização, interface, documentação e regressões gerais.
 
-Alguns nomes se repetem nas pastas:
+### Roteiro de teste manual
 
-- `__init__.py`: identifica a pasta como módulo Python.
-- `apps.py`: registra a área no Django.
-- `models.py`: define os dados armazenados.
-- `views.py`: controla páginas e ações.
-- `urls.py`: define os endereços da área.
-- `forms.py`: define e valida formulários.
-- `admin.py`: configura o painel administrativo.
-- `migrations/`: histórico das mudanças no banco.
-- `tests/`: testes automáticos.
+1. Entre como atendente, cadastre um cliente e um veículo e abra uma ordem.
+2. Entre como mecânico, registre avaria, diagnóstico e peças e avance o status.
+3. Retorne como atendente, conclua a entrega e confira o histórico.
+4. Entre como administrador, consulte relatórios, exporte CSV/PDF e teste a lixeira.
 
-## `boxbox/` — configuração central
+## 🗂️ Estrutura do projeto
 
-- `settings.py`: banco, idioma, segurança e aplicativos.
-- `urls.py`: reúne as rotas principais.
-- `wsgi.py`: entrada para servidores web tradicionais.
-- `asgi.py`: entrada para servidores assíncronos.
-- `__init__.py`: identifica o projeto Python.
+```text
+box-box/
+├── accounts/       # usuários, grupos e permissões
+├── boxbox/        # configurações e rotas centrais
+├── core/          # dashboard e dados demonstrativos
+├── customers/     # clientes e veículos
+├── reports/       # filtros e exportações
+├── services/      # ordens, avarias, diagnósticos e peças
+├── trash/         # arquivamento, restauração e exclusão
+├── templates/     # páginas HTML organizadas por aplicação
+├── static/        # CSS, JavaScript e imagens
+├── docs/          # requisitos, arquitetura, banco e diagramas
+├── manage.py      # interface de comandos do Django
+└── requirements.txt
+```
 
-## `core/` — parte geral
+Uma descrição arquivo a arquivo está em [`docs/project-structure.md`](docs/project-structure.md).
 
-- `views.py`: monta o dashboard.
-- `urls.py`: endereço da página inicial.
-- `apps.py`: configuração da área.
-- `management/`: comandos administrativos personalizados.
-- `management/commands/seed_demo.py`: cria usuários e dados de demonstração.
-- `migrations/`: espaço para mudanças de banco.
-- `tests/test_dashboard.py`: testa o dashboard.
-- `tests/test_seed_demo.py`: testa os dados de demonstração.
-- `tests/test_local_runner.py`: testa o inicializador do Windows.
-- `tests/test_ui_contracts.py`: verifica regras da interface.
-- `tests/test_bootstrap.py`: testa a preparação inicial.
-- `tests/test_documentation_contract.py`: confere a documentação.
-- `tests/test_final_review_regressions.py`: evita o retorno de erros já corrigidos.
+## ⚙️ Configuração
 
-## `accounts/` — usuários e permissões
+O projeto funciona localmente sem arquivo `.env`. Para outros ambientes, use `.env.example` como referência e defina:
 
-- `models.py`: dados adicionais dos usuários.
-- `forms.py`: formulários para gerenciar usuários.
-- `views.py`: telas de usuários.
-- `urls.py`: endereços dessas telas.
-- `permissions.py`: regras de acesso por perfil.
-- `context_processors.py`: disponibiliza permissões para as páginas.
-- `admin.py`: usuários no painel administrativo.
-- `apps.py`: configuração da área.
-- `migrations/`: mudanças do banco relacionadas a usuários.
-- `tests/test_user_management.py`: testa o gerenciamento de usuários.
-- `tests/test_permissions.py`: testa permissões.
-- `tests/test_role_actions.py`: testa ações de cada perfil.
+| Variável | Finalidade | Padrão local |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | Chave criptográfica da aplicação | chave somente para desenvolvimento |
+| `DJANGO_DEBUG` | Ativa o modo de depuração (`1` ou `0`) | `1` |
+| `DJANGO_ALLOWED_HOSTS` | Hosts aceitos, separados por vírgula | `127.0.0.1,localhost,testserver` |
 
-## `customers/` — clientes e veículos
+O banco `db.sqlite3` é criado por `python manage.py migrate` e não deve ser versionado. As alterações de estrutura ficam registradas nas migrations de cada aplicação.
 
-- `models.py`: cadastro de clientes e veículos.
-- `forms.py`: formulários de clientes e veículos.
-- `views.py`: listagem, cadastro e detalhes.
-- `urls.py`: endereços da área.
-- `admin.py`: clientes e veículos no painel administrativo.
-- `apps.py`: configuração da área.
-- `migrations/0001_initial.py`: cria a estrutura inicial de clientes.
-- `migrations/0002_vehicle.py`: adiciona os veículos.
-- `tests/test_customers.py`: testa clientes.
-- `tests/test_vehicles.py`: testa veículos.
-- `tests/test_customer_detail_vehicles.py`: testa os veículos exibidos no cliente.
+## 📖 Documentação complementar
 
-## `services/` — ordens de serviço
+- [Requisitos](docs/requirements.md): requisitos funcionais e não funcionais.
+- [Arquitetura](docs/architecture.md): arquitetura e padrões adotados.
+- [Banco de dados](docs/database.md): entidades, relacionamentos e integridade.
+- [Testes](docs/testing.md): estratégia e resultados de testes.
+- [Limitações](docs/limitations.md): limitações conhecidas e escopo.
+- [Diagramas UML](docs/uml/): diagramas do sistema.
+- [Plano de estudo](estudoplano/README.md): roteiro de estudo e apresentação.
+- [Publicação no PythonAnywhere](docs/pythonanywhere.md): guia de implantação.
 
-- `models.py`: ordens, avarias, peças e históricos.
-- `forms.py`: formulários da oficina.
-- `views.py`: telas e ações das ordens.
-- `urls.py`: endereços da área.
-- `domain.py`: regras de status e reabertura.
-- `suggestions.py`: sugestões relacionadas às avarias.
-- `admin.py`: dados da oficina no painel administrativo.
-- `apps.py`: configuração da área.
-- `migrations/0001_initial.py`: cria as tabelas iniciais.
-- `migrations/0002_ordersequence.py`: adiciona a numeração das ordens.
-- `migrations/0003_serviceorder_is_archived.py`: adiciona o arquivamento.
-- `tests/test_service_orders.py`: testa as ordens.
-- `tests/test_order_views.py`: testa as telas das ordens.
-- `tests/test_order_customer_groups.py`: testa o agrupamento por cliente.
-- `tests/test_parts.py`: testa as peças.
-- `tests/test_attendant_parts.py`: testa as ações do atendente sobre peças.
-- `tests/test_suggestions.py`: testa sugestões.
-- `tests/test_reopening.py`: testa a reabertura de ordens.
-- `tests/test_archive_identity.py`: testa a identificação de itens arquivados.
+## 📌 Escopo e limitações
 
-## `reports/` — relatórios
+O Box Box foi projetado para uma única oficina e para fins acadêmicos. O estoque é informativo e não possui baixa automática, compras ou fornecedores. As sugestões são determinísticas — não utilizam inteligência artificial — e o sistema não inclui emissão fiscal, pagamentos ou integrações externas. Para uso concorrente em produção, recomenda-se migrar para PostgreSQL e revisar segurança, auditoria, recuperação de senha e implantação.
 
-- `views.py`: página e ações dos relatórios.
-- `urls.py`: endereços da área.
-- `filters.py`: filtra as ordens pesquisadas.
-- `exporters.py`: gera arquivos CSV e PDF.
-- `models.py`: estrutura reservada para dados da área.
-- `admin.py`: configuração administrativa.
-- `apps.py`: configuração da área.
-- `migrations/`: espaço para mudanças do banco.
-- `tests/test_exporters.py`: testa CSV e PDF.
-- `tests/test_permissions.py`: testa quem pode acessar relatórios.
+---
 
-## `trash/` — lixeira
-
-- `models.py`: registra itens enviados à lixeira.
-- `services.py`: arquiva, restaura e exclui.
-- `views.py`: controla a tela da lixeira.
-- `urls.py`: endereço da lixeira.
-- `apps.py`: configuração da área.
-- `migrations/0001_initial.py`: cria a lixeira.
-- `migrations/0002_trashrecord_unique_active_trash_object.py`: evita registros ativos duplicados.
-- `tests/test_services.py`: testa arquivamento, restauração e exclusão.
-
-## `templates/` — páginas do sistema
-
-- `base.html`: estrutura comum de todas as páginas.
-- `403.html`: aviso de acesso negado.
-- `registration/login.html`: tela de login.
-- `core/dashboard.html`: painel inicial.
-- `accounts/user_list.html`: lista de usuários.
-- `accounts/user_form.html`: cadastro e edição de usuários.
-- `customers/customer_list.html`: lista de clientes.
-- `customers/customer_form.html`: formulário de cliente.
-- `customers/customer_detail.html`: detalhes do cliente.
-- `customers/vehicle_list.html`: lista de veículos.
-- `customers/vehicle_form.html`: formulário de veículo.
-- `customers/vehicle_detail.html`: detalhes do veículo.
-- `services/order_list.html`: lista de ordens.
-- `services/order_form.html`: formulário de ordem.
-- `services/order_detail.html`: detalhes e histórico da ordem.
-- `services/damage_form.html`: formulário de avaria.
-- `services/part_list.html`: lista de peças.
-- `services/part_form.html`: formulário de peça.
-- `services/service_part_form.html`: associa uma peça à ordem.
-- `reports/index.html`: filtros e exportação de relatórios.
-- `trash/list.html`: itens arquivados na lixeira.
-
-## `static/` — aparência e comportamento
-
-- `css/app.css`: cores, tamanhos e aparência.
-- `js/app.js`: interações executadas no navegador.
-- `img/boxbox-mark.png`: marca visual do Box Box.
-- `img/favicon.png`: ícone exibido na aba do navegador.
+Desenvolvido como projeto acadêmico de gestão de oficina mecânica.
