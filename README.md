@@ -1,10 +1,10 @@
-# 🔧 Box Box
+# Box Box
 
 > Sistema web para organizar o atendimento e a rotina operacional de uma oficina mecânica.
 
 O **Box Box** centraliza clientes, veículos, ordens de serviço, avarias, diagnósticos, peças e relatórios em uma aplicação simples e responsiva. O projeto foi desenvolvido em contexto acadêmico para aplicar conceitos de engenharia de software, modelagem de dados, autenticação, autorização e testes automatizados.
 
-## ✨ Principais recursos
+## Principais recursos
 
 - Autenticação e controle de acesso por perfil: **administrador**, **atendente** e **mecânico**.
 - Cadastro e consulta de clientes e seus veículos.
@@ -18,7 +18,7 @@ O **Box Box** centraliza clientes, veículos, ordens de serviço, avarias, diagn
 - Arquivamento, restauração e exclusão definitiva controlada pela lixeira.
 - Dashboard com informações reais da operação.
 
-## 🧰 Tecnologias
+## Tecnologias
 
 | Camada | Tecnologia |
 |---|---|
@@ -28,7 +28,7 @@ O **Box Box** centraliza clientes, veículos, ordens de serviço, avarias, diagn
 | Relatórios | CSV nativo e ReportLab para PDF |
 | Qualidade | `django.test`, banco temporário e `manage.py check` |
 
-## 🛠️ Como o projeto foi projetado
+## Como o projeto foi projetado
 
 O sistema é um **monólito modular** baseado no padrão **Model–Template–View (MTV)** do Django. Cada aplicação representa uma área do negócio e possui seus próprios modelos, formulários, rotas, views e testes.
 
@@ -52,7 +52,7 @@ As regras mais importantes não ficam nos templates. Transições e reabertura d
 - **Rastreabilidade:** toda alteração de status gera um registro com ator e data.
 - **Instalação reproduzível:** dependências, migrations e dados demonstrativos são criados por comandos versionados.
 
-## 👥 Perfis de acesso
+## Perfis de acesso
 
 | Perfil | Responsabilidades principais |
 |---|---|
@@ -105,7 +105,7 @@ Acesse [http://127.0.0.1:8000/](http://127.0.0.1:8000/).
 
 Execute `run-boxbox.bat`. O inicializador cria o ambiente virtual quando necessário, instala as dependências, aplica as migrations e inicia o servidor sem apagar os cadastros existentes.
 
-## 🔐 Usuários demonstrativos
+## Usuários demonstrativos
 
 | Perfil | Usuário | Senha |
 |---|---|---|
@@ -118,7 +118,7 @@ As contas e os demais dados fictícios são criados por `python manage.py seed_d
 > [!WARNING]
 > Essas credenciais servem apenas para desenvolvimento e demonstração. Altere-as antes de disponibilizar o sistema em outro ambiente.
 
-## 🧪 Testes e qualidade
+## Testes e qualidade
 
 A suíte utiliza o framework de testes do Django e cria um banco temporário isolado, portanto não altera o `db.sqlite3` de desenvolvimento.
 
@@ -162,7 +162,7 @@ Os testes estão distribuídos da seguinte forma:
 3. Retorne como atendente, conclua a entrega e confira o histórico.
 4. Entre como administrador, consulte relatórios, exporte CSV/PDF e teste a lixeira.
 
-## 🗂️ Estrutura do projeto
+## Estrutura do projeto
 
 ```text
 box-box/
@@ -182,7 +182,7 @@ box-box/
 
 Uma descrição arquivo a arquivo está em [`docs/project-structure.md`](docs/project-structure.md).
 
-## ⚙️ Configuração
+## Configuração
 
 O projeto funciona localmente sem arquivo `.env`. Para outros ambientes, use `.env.example` como referência e defina:
 
@@ -194,7 +194,7 @@ O projeto funciona localmente sem arquivo `.env`. Para outros ambientes, use `.e
 
 O banco `db.sqlite3` é criado por `python manage.py migrate` e não deve ser versionado. As alterações de estrutura ficam registradas nas migrations de cada aplicação.
 
-## 📖 Documentação complementar
+## Documentação complementar
 
 - [Requisitos](docs/requirements.md): requisitos funcionais e não funcionais.
 - [Arquitetura](docs/architecture.md): arquitetura e padrões adotados.
@@ -205,7 +205,7 @@ O banco `db.sqlite3` é criado por `python manage.py migrate` e não deve ser ve
 - [Plano de estudo](estudoplano/README.md): roteiro de estudo e apresentação.
 - [Publicação no PythonAnywhere](docs/pythonanywhere.md): guia de implantação.
 
-## 📌 Escopo e limitações
+## Escopo e limitações
 
 O Box Box foi projetado para uma única oficina e para fins acadêmicos. O estoque é informativo e não possui baixa automática, compras ou fornecedores. As sugestões são determinísticas — não utilizam inteligência artificial — e o sistema não inclui emissão fiscal, pagamentos ou integrações externas. Para uso concorrente em produção, recomenda-se migrar para PostgreSQL e revisar segurança, auditoria, recuperação de senha e implantação.
 
