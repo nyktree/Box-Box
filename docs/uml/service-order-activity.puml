@@ -1,0 +1,44 @@
+@startuml
+title Box Box - Ciclo da ordem de serviço
+start
+:Atendente/admin seleciona veículo;
+:Sistema registra atendente autenticado;
+:Gerar BB-AAAA-NNNN;
+:Status: Aberta;
+
+if (Cancelar?) then (sim)
+  :Status: Cancelada;
+else (não)
+  :Status: Aguardando diagnóstico;
+  :Mecânico atribuído registra avaria;
+  :Registrar diagnóstico/observação;
+
+  if (Aguarda peça?) then (sim)
+    :Status: Aguardando peças;
+  endif
+
+  :Status: Em manutenção;
+  :Registrar peças utilizadas;
+
+  if (Diagnóstico ou nota existe?) then (sim)
+    :Status: Pronta para entrega;
+    if (Precisa voltar à manutenção?) then (sim)
+      :Status: Em manutenção;
+      :Status: Pronta para entrega;
+    endif
+    :Atendente/admin entrega;
+    :Status: Entregue;
+  else (não)
+    :Bloquear conclusão;
+  endif
+endif
+
+if (Administrador reabre com justificativa?) then (sim)
+  :Limpar data de conclusão;
+  :Status: Aguardando diagnóstico;
+  :Registrar histórico;
+else (não)
+  :Ordem permanece finalizada;
+endif
+stop
+@enduml

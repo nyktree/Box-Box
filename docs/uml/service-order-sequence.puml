@@ -1,0 +1,35 @@
+@startuml
+title Box Box - Abertura e transição de ordem
+actor Atendente
+actor Mecanico as "Mecânico atribuído"
+participant "services.views" as View
+participant "ServiceOrderForm" as Form
+participant "ServiceOrder" as Order
+participant "OrderSequence" as Sequence
+participant "services.domain" as Domain
+database SQLite
+
+Atendente -> View : POST /ordens/nova/
+View -> Form : validar veículo, mecânico e dados
+Form --> View : válido
+View -> Order : attendant = request.user\nsave()
+Order -> Sequence : get_or_create(ano)\nselect_for_update()
+Sequence -> SQLite : incrementar next_number
+Order -> SQLite : INSERT BB-AAAA-NNNN
+SQLite --> View : ordem persistida
+View --> Atendente : redirect detalhe
+
+Mecanico -> View : POST /ordens/{id}/status/
+View -> Domain : transition_order(ordem, status, ator, nota)
+Domain -> Order : select_for_update()
+Domain -> Domain : validar matriz, perfil,\natribuição e pré-condições
+alt transição válida
+  Domain -> SQLite : UPDATE ServiceOrder
+  Domain -> SQLite : INSERT StatusHistory
+  Domain --> View : histórico criado
+  View --> Mecanico : redirect + sucesso
+else inválida
+  Domain --> View : ValidationError/PermissionDenied
+  View --> Mecanico : erro
+end
+@enduml

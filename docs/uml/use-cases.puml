@@ -1,0 +1,60 @@
+@startuml
+title Box Box - Casos de uso atuais
+left to right direction
+skinparam packageStyle rectangle
+
+actor Administrador
+actor Atendente
+actor "Mecânico" as Mecanico
+
+rectangle "Box Box" {
+  usecase "Autenticar" as Login
+  usecase "Consultar dashboard" as Dashboard
+  usecase "Gerenciar usuários" as Users
+  usecase "Consultar clientes\ne veículos" as ConsultCustomers
+  usecase "Gerenciar clientes\ne veículos" as ManageCustomers
+  usecase "Abrir e editar ordem" as Orders
+  usecase "Registrar diagnóstico\ne peças usadas" as Technical
+  usecase "Atualizar status" as Status
+  usecase "Consultar histórico" as History
+  usecase "Gerenciar catálogo\nde peças" as Parts
+  usecase "Filtrar e exportar\nrelatórios" as Reports
+  usecase "Arquivar e restaurar" as Trash
+  usecase "Excluir definitivamente" as Delete
+  usecase "Reabrir ordem" as Reopen
+}
+
+Administrador --> Login
+Administrador --> Dashboard
+Administrador --> Users
+Administrador --> ConsultCustomers
+Administrador --> ManageCustomers
+Administrador --> Orders
+Administrador --> Technical
+Administrador --> Status
+Administrador --> History
+Administrador --> Parts
+Administrador --> Reports
+Administrador --> Trash
+Administrador --> Delete
+Administrador --> Reopen
+
+Atendente --> Login
+Atendente --> Dashboard
+Atendente --> ConsultCustomers
+Atendente --> ManageCustomers
+Atendente --> Orders
+Atendente --> Status
+Atendente --> History
+Atendente --> Parts
+Atendente --> Reports
+Atendente --> Trash
+
+Mecanico --> Login
+Mecanico --> Dashboard
+Mecanico --> ConsultCustomers
+Mecanico --> Technical : somente ordem atribuída
+Mecanico --> Status : somente ordem atribuída
+Mecanico --> History
+Mecanico --> Reports : somente próprias ordens
+@enduml

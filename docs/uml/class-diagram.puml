@@ -1,0 +1,127 @@
+@startuml
+title Box Box - Modelo de domínio atual
+hide empty methods
+skinparam classAttributeIconSize 0
+
+package "Django Auth" {
+  class User {
+    username
+    is_active
+    is_superuser
+  }
+  class Group {
+    name
+  }
+  User "*" -- "*" Group
+}
+
+package customers {
+  class Customer {
+    name
+    document
+    phone
+    email
+    is_active
+  }
+  class Vehicle {
+    plate <<unique>>
+    brand
+    model
+    year
+    mileage
+    is_active
+  }
+}
+
+package services {
+  class OrderSequence {
+    year <<unique>>
+    next_number
+  }
+  class ServiceOrder {
+    number <<unique>>
+    opened_at
+    expected_delivery
+    status
+    entry_mileage
+    complaint
+    notes
+    estimated_value
+    final_value
+    completed_at
+    is_archived
+  }
+  class StatusHistory {
+    previous_status
+    new_status
+    note
+    created_at
+  }
+  class DamageCategory {
+    name <<unique>>
+    keywords
+  }
+  class CauseSuggestion {
+    cause
+    explanation
+    priority
+  }
+  class Damage {
+    title
+    symptom
+    diagnosis
+    custom_cause
+    severity
+    resolved
+  }
+  class Part {
+    name
+    code <<unique, optional>>
+    stock_quantity
+    unit_price
+    is_active
+  }
+  class DamagePartSuggestion
+  class ServicePart {
+    quantity
+    unit_price
+    total
+  }
+}
+
+package trash {
+  class TrashRecord {
+    object_id
+    label
+    archived_at
+    restored_at
+    permanently_deleted_at
+  }
+  class ContentType
+}
+
+Customer "1" -- "0..*" Vehicle : owner
+Vehicle "1" -- "0..*" ServiceOrder
+User "1" -- "0..*" ServiceOrder : attendant
+User "0..1" -- "0..*" ServiceOrder : mechanic
+ServiceOrder "1" *-- "0..*" StatusHistory
+StatusHistory "*" --> "1" User : actor
+ServiceOrder "1" *-- "0..*" Damage
+DamageCategory "1" -- "0..*" Damage
+Damage "0..*" --> "0..1" CauseSuggestion : confirmed cause
+DamageCategory "1" -- "0..*" CauseSuggestion
+DamageCategory "1" -- "0..*" DamagePartSuggestion
+Part "1" -- "0..*" DamagePartSuggestion
+ServiceOrder "1" *-- "0..*" ServicePart
+Damage "0..1" -- "0..*" ServicePart
+Part "1" -- "0..*" ServicePart
+TrashRecord "*" --> "1" ContentType
+TrashRecord "*" --> "1" User : archived_by
+TrashRecord "*" --> "0..1" User : restored_by
+
+note right of TrashRecord
+  GenericForeignKey aponta para
+  User, Customer, Vehicle,
+  Part ou ServiceOrder.
+end note
+@enduml
